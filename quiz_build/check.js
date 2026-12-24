@@ -12,6 +12,7 @@ const store = {
 let progress = store.load();   // {qid: {sel, correct, ts, wrongCount}}
 let curChap = progress._chap || 0;
 let mode = { name: "chap" };   // chap | wrong | paper
+let wrongSessionDone = new Set();  // 本次进入错题本后已作答的题（作答后显示答案，可点"再做一遍"重置）
 let paper = null;              // active paper state
 // indexes
 const IDX = {};                // qid -> {chapIdx, chapTitle, q}
@@ -20,7 +21,7 @@ const CHAP_ORDER = DATA.map(c => c.chapter);
 const TYPE_ORDER = { judge: 0, single: 1, multi: 2 };
 function sortByDoc(list) { return [...list].sort((a, b) => { const A = IDX[a.id], B = IDX[b.id]; return A.ci - B.ci || TYPE_ORDER[A.q.type] - TYPE_ORDER[B.q.type] || A.q.num - B.q.num; }); }
 function allQuestions() { const out = []; DATA.forEach(c => c.questions.forEach(q => out.push(q))); return out; }
-function wrongList() { return allQuestions().filter(q => { const p = progress[qKey2(q)]; return p && !p.correct; }); }
+function wrongList() { return allQuestions().filter(q => { const p = progress[qKey2(q)]; return p && !p.mastered && ((p.wrongCount || 0) > 0); }); }
 function qKey2(q) { const e = IDX[q.id]; return DATA[e.ci].chapter + "-" + q.type + "-" + q.num; }
 function curList() {
   if (mode.name === "chap") return DATA[curChap].questions;
@@ -54,7 +55,7 @@ function renderHeader(){
   });
   document.getElementById("hs-bar").style.width = (s.total? s.done/s.total*100:0)+"%";
   const wb = document.getElementById("wrong-badge");
-  const nw = s.done - s.right;
+  const nw = wrongList().length;
   if(nw > 0){ wb.style.display = "inline-block"; wb.textContent = nw; } else { wb.style.display = "none"; }
 }
 function renderChips(){
@@ -80,14 +81,16 @@ function renderQuestion(c,q,idx){
   card.className = "qcard";
   const k = qKey(c,q);
   let p = progress[k];
-  const redoable = mode.name === "wrong" && p && !p.correct;
-  const fresh = mode.name === "paper";   // 组卷：不显示之前作答，全部当作新题
-  const canAnswer = redoable || fresh || !p;
+  const redoable = mode.name === "wrong" && p && !p.mastered && !wrongSessionDone.has(k);
+  const inPaperDone = mode.name === "paper" && paper && paper.items.some(it=>it.key === k);  // 本次组卷中已作答
+  const fresh = mode.name === "paper" && !inPaperDone;   // 组卷：未作答前不显示之前的作答情况
+  const canAnswer = redoable || !p;
+  const prevWc = p ? (p.wrongCount || 0) : 0;
   if(redoable || fresh) p = null;
   const tagCls = {judge:"tag-judge",single:"tag-single",multi:"tag-multi"}[q.type];
   let meta = '<div class="qmeta"><span class="qtag '+tagCls+'">'+TYPE_NAME[q.type]+'</span><span class="qno">'+(mode.name==="chap" ? ("第"+q.num+"题 / 共"+c.questions.length+"题") : (c.chapter + " 第" + q.num + "题"))+'</span>';
   if(p && !redoable) meta += '<span class="qstatus '+(p.correct?"ok":"bad")+'">'+(p.correct?"✓ 答对":"✗ 答错")+(p.wrongCount>1 ? "（已错"+p.wrongCount+"次）" : "")+'</span>';
-  if(redoable) meta += '<span class="wc">重做</span>';
+  if(redoable) meta += '<span class="wc">可重做'+(prevWc>1 ? "·已错"+prevWc+"次" : "")+'</span>';
   meta += '</div>';
   const stem = document.createElement("div");
   stem.className = "stem";
@@ -153,12 +156,19 @@ function renderQuestion(c,q,idx){
       if(mode.name === "paper"){
         // 组卷中：以进入组卷前的记录为基础累计答错次数
         const it = paper ? paper.items.find(x=>x.key === k) : null;
-        const baseWc = (it && it.prev && !it.prev.correct) ? (it.prev.wrongCount || 1) : 0;
+        const baseWc = (it && it.prev) ? (it.prev.wrongCount || (it.prev.correct ? 0 : 1)) : 0;
         wc = correct ? baseWc : baseWc + 1;
+      } else if(mode.name === "wrong"){
+        // 错题本重做：答错累计次数，答对不清零（不自动移出错题本）
+        const baseWc2 = old ? (old.wrongCount || 1) : 1;
+        wc = correct ? baseWc2 : baseWc2 + 1;
       } else {
         wc = (old && !old.correct ? (old.wrongCount||1) + 1 : (correct ? 0 : 1));
       }
-      progress[k] = { sel:[...sel], correct, ts: Date.now(), wrongCount: wc };
+      let mastered = (old && old.mastered) || false;
+      if(mode.name === "paper" && paper){ const it2 = paper.items.find(x=>x.key === k); if(it2 && it2.prev && it2.prev.mastered) mastered = true; }
+      progress[k] = { sel:[...sel], correct, ts: Date.now(), wrongCount: wc, mastered };
+      if(mode.name === "wrong") wrongSessionDone.add(k);
       store.save(progress);
       renderAll();
       const el = document.getElementById("q-"+CSS.escape(k));
@@ -179,6 +189,25 @@ function renderQuestion(c,q,idx){
     card.appendChild(box);
   }
   card.id = "q-"+CSS.escape(k);
+  if(mode.name === "wrong" && wrongSessionDone.has(k)){
+    const rb = document.createElement("button");
+    rb.className = "master-btn";
+    rb.style.marginTop = "8px";
+    rb.textContent = "再做一遍";
+    rb.onclick = ()=>{ wrongSessionDone.delete(k); renderAll(); };
+    card.appendChild(rb);
+  }
+  if(mode.name === "wrong"){
+    const mb = document.createElement("button");
+    mb.className = "master-btn";
+    mb.textContent = "移出错题本";
+    mb.onclick = ()=>{
+      if(!confirm("确定把这道题移出错题本？\n（作答记录保留，只是不再出现在错题本，可随时在章节里重做）")) return;
+      progress[k] = Object.assign({}, progress[k], { mastered: true });
+      store.save(progress); renderAll();
+    };
+    card.appendChild(mb);
+  }
   return card;
 }
 function renderModeBar(){
@@ -191,7 +220,7 @@ function renderModeBar(){
   const back = document.createElement("button");
   back.className = "backbtn";
   back.textContent = "← 返回章节刷题";
-  back.onclick = ()=>{ leavePaper(); mode = {name:"chap"}; paper = null; renderAll(); window.scrollTo(0,0); };
+  back.onclick = ()=>{ leavePaper(); mode = {name:"chap"}; paper = null; wrongSessionDone = new Set(); renderAll(); window.scrollTo(0,0); };
   const t = document.createElement("div");
   t.className = "mb-title";
   t.textContent = curTitle() + "（" + curList().length + " 题）";
@@ -279,13 +308,16 @@ function renderMain(){
     const rst = document.createElement("a");
     rst.className = "reset-link";
     rst.href = "javascript:;";
-    rst.textContent = "清空全部错题记录（重做所有题）";
+    rst.textContent = "清空错题本（保留章节刷题记录）";
     rst.onclick = ()=>{
-      if(!confirm("确定重做全部错题？将清空所有作答记录。")) return;
-      const keep = {};
-      DATA.forEach(cc=>cc.questions.forEach(q=>{ const p2 = progress[qKey(cc,q)]; if(p2 && p2.correct) keep[qKey(cc,q)] = p2; }));
-      Object.keys(progress).forEach(k=>{ if(!k.startsWith("_")) delete progress[k]; });
-      Object.assign(progress, keep);
+      if(!confirm("确定清空错题本？\n（错题记录将被清除，章节里已答对的记录保留）")) return;
+      Object.keys(progress).forEach(k=>{
+        if(k.startsWith("_")) return;
+        const p2 = progress[k];
+        if(p2 && (p2.wrongCount > 0 || p2.mastered)){
+          progress[k] = { sel: p2.sel, correct: p2.correct, ts: p2.ts, wrongCount: 0, mastered: false };
+        }
+      });
       store.save(progress); renderAll();
     };
     main.appendChild(rst);
@@ -322,13 +354,13 @@ function doResetAll(){
   DATA.forEach(c=>c.questions.forEach(q=>{ delete progress[qKey(c,q)]; }));
   store.save(progress); closeReset(); renderAll(); window.scrollTo(0,0);
 }
-function openWrong(){ mode = {name:"wrong"}; renderAll(); window.scrollTo(0,0); }
+function openWrong(){ mode = {name:"wrong"}; wrongSessionDone = new Set(); renderAll(); window.scrollTo(0,0); }
 function leavePaper(){
   if(!paper) return;
   paper.items.forEach(it=>{
     if(progress[it.key]){
       // 组卷中的新作答保留（错题会自动进入错题库），仅当组卷中未作答时恢复原记录
-    } else if(it.prev){ progress[it.key] = { sel: it.prev.sel, correct: it.prev.correct, ts: Date.now(), wrongCount: it.prev.correct ? 0 : 1 }; }
+    } else if(it.prev){ progress[it.key] = { sel: it.prev.sel, correct: it.prev.correct, ts: it.prev.ts || Date.now(), wrongCount: it.prev.wrongCount || (it.prev.correct ? 0 : 1) }; }
     else { delete progress[it.key]; }
   });
   store.save(progress);
@@ -496,7 +528,7 @@ function renderPaperForm(){
       items = [...shuffleArr(byT[0]), ...shuffleArr(byT[1]), ...shuffleArr(byT[2])];
     }
     paper = { title: "自定义试卷 · " + items.length + " 题", items: items.map(q=>({ q })), startDone: null };
-    paper.items.forEach(it=>{ const key = qKey2(it.q); const p3 = progress[key]; it.prev = p3 ? { sel: p3.sel, correct: p3.correct, wrongCount: p3.wrongCount || (p3.correct ? 0 : 1) } : null; it.key = key; delete progress[key]; });
+    paper.items.forEach(it=>{ const key = qKey2(it.q); const p3 = progress[key]; it.prev = p3 ? { sel: p3.sel, correct: p3.correct, ts: p3.ts, wrongCount: p3.wrongCount || (p3.correct ? 0 : 1), mastered: p3.mastered || false } : null; it.key = key; delete progress[key]; });
     store.save(progress);
     paper.startDone = stats().done;
     closePaper();
