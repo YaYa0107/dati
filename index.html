@@ -83,6 +83,7 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 .chap-item .ci-pbar{height:4px;background:#eee;border-radius:2px;margin-top:6px;overflow:hidden}
 .chap-item .ci-pbar i{display:block;height:100%;background:var(--red);border-radius:2px}
 .chap-item .ci-pct{font-size:14px;font-weight:700;color:var(--red);min-width:44px;text-align:right}
+.btn-danger{color:var(--bad);border-color:#f0c4c4;background:#fdf6f6}
 </style>
 </head>
 <body>
@@ -101,12 +102,20 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 <nav class="chips" id="chips"></nav>
 <main id="main"></main>
 </div>
+<div class="modal" id="reset-modal">
+  <div class="modal-hd"><h2>清空做题记录</h2><button id="reset-close">✕</button></div>
+  <div class="modal-list">
+    <div class="chap-item" id="rst-chap"><div class="ci-main"><div class="ci-title" id="rst-chap-title">清空本章记录</div><div class="ci-sub" id="rst-chap-sub"></div></div></div>
+    <div class="chap-item" id="rst-all"><div class="ci-main"><div class="ci-title">清空全部记录</div><div class="ci-sub" id="rst-all-sub"></div></div></div>
+  </div>
+</div>
 <div class="modal" id="toc-modal">
   <div class="modal-hd"><h2>全部章节（点击跳转）</h2><button id="toc-close">✕</button></div>
   <div class="modal-list" id="toc-list"></div>
 </div>
 <div class="toolbar"><div class="wrap">
   <button class="tbtn toc" id="btn-toc">目录</button>
+  <button class="tbtn btn-danger" id="btn-reset">清空</button>
   <button class="tbtn" id="btn-prev">← 上一章</button>
   <button class="tbtn primary" id="btn-next">下一章 →</button>
 </div></div>
@@ -281,6 +290,30 @@ function renderMain(){
     main.insertBefore(d, main.firstChild);
   }
 }
+function openReset(){
+  const c = DATA[curChap];
+  const done = c.questions.filter(q=>progress[qKey(c,q)]).length;
+  document.getElementById("rst-chap-title").textContent = "清空本章记录（" + c.chapter + "）";
+  document.getElementById("rst-chap-sub").textContent = done ? ("已做 " + done + " 题，清空后需重做") : "本章还没有作答记录";
+  const s = stats();
+  document.getElementById("rst-all-sub").textContent = s.done ? ("全部 " + s.total + " 题中已完成 " + s.done + " 题，正确 " + s.right + " 题") : "还没有任何作答记录";
+  document.getElementById("reset-modal").classList.add("show");
+}
+function closeReset(){ document.getElementById("reset-modal").classList.remove("show"); }
+function doResetChapter(){
+  const c = DATA[curChap];
+  const done = c.questions.filter(q=>progress[qKey(c,q)]).length;
+  if(done && !confirm("确定清空【" + c.chapter + "】的 " + done + " 条作答记录？")) return;
+  c.questions.forEach(q=>{ delete progress[qKey(c,q)]; });
+  store.save(progress); closeReset(); renderAll(); window.scrollTo(0,0);
+}
+function doResetAll(){
+  const s = stats();
+  if(!s.done){ closeReset(); return; }
+  if(!confirm("确定清空全部 " + s.total + " 章的作答记录？此操作不可恢复！")) return;
+  DATA.forEach(c=>c.questions.forEach(q=>{ delete progress[qKey(c,q)]; }));
+  store.save(progress); closeReset(); renderAll(); window.scrollTo(0,0);
+}
 function renderToc(){
   const list = document.getElementById("toc-list");
   list.innerHTML = "";
@@ -319,6 +352,10 @@ function renderAll(){ renderHeader(); renderChips(); renderMain();
   document.getElementById("btn-next").disabled = curChap===DATA.length-1;
 }
 document.getElementById("btn-toc").onclick = openToc;
+document.getElementById("btn-reset").onclick = openReset;
+document.getElementById("reset-close").onclick = closeReset;
+document.getElementById("rst-chap").onclick = doResetChapter;
+document.getElementById("rst-all").onclick = doResetAll;
 document.getElementById("toc-close").onclick = closeToc;
 document.getElementById("btn-prev").onclick = ()=>{ if(curChap>0){ curChap--; progress._chap=curChap; store.save(progress); renderAll(); window.scrollTo(0,0);} };
 document.getElementById("btn-next").onclick = ()=>{ if(curChap<DATA.length-1){ curChap++; progress._chap=curChap; store.save(progress); renderAll(); window.scrollTo(0,0);} };
