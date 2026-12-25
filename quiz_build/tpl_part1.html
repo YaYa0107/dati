@@ -114,6 +114,10 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 .tn-btn:active{background:rgba(255,255,255,.3)}
 .tn-btn .nbadge{display:inline-block;min-width:17px;padding:0 5px;border-radius:9px;background:#ffd54f;color:#7a1010;font-size:11px;margin-left:4px;font-weight:700}
 .topnav + header{position:relative}
+.fab{position:fixed;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:30;width:54px;height:54px;border-radius:50%;border:none;background:rgba(120,120,120,.55);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;transition:transform .15s, opacity .2s, background .2s;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.fab:active{background:rgba(90,90,90,.75);transform:scale(.92)}
+.fab.hide{opacity:0;pointer-events:none;transform:scale(.6)}
+#fab-top{bottom:calc(140px + env(safe-area-inset-bottom));font-size:24px;font-weight:700}
 @media (max-width:380px){.topnav .tn-title{font-size:14px}.tn-btn{padding:6px 9px;font-size:12px}}
 </style>
 </head>

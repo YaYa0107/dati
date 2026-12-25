@@ -58,6 +58,34 @@ function renderHeader(){
   const nw = wrongList().length;
   if(nw > 0){ wb.style.display = "inline-block"; wb.textContent = nw; } else { wb.style.display = "none"; }
 }
+function findResume(){
+  // 返回 {ci, qi}：全书第一道未做的题（按章节顺序）；全部做完则返回最后有记录的题
+  for(let ci = 0; ci < DATA.length; ci++){
+    const c = DATA[ci];
+    for(let qi = 0; qi < c.questions.length; qi++){
+      if(!progress[qKey(c, c.questions[qi])]) return { ci, qi };
+    }
+  }
+  // 全部做完：回到最后一道有记录的题所在章
+  for(let ci = DATA.length - 1; ci >= 0; ci--){
+    const c = DATA[ci];
+    for(let qi = c.questions.length - 1; qi >= 0; qi--){
+      if(progress[qKey(c, c.questions[qi])]) return { ci, qi };
+    }
+  }
+  return null;
+}
+function jumpToResume(){
+  const r = findResume();
+  if(!r){ return; }
+  mode = {name:"chap"}; paper = null; wrongSessionDone = new Set();
+  curChap = r.ci; progress._chap = r.ci; store.save(progress);
+  renderAll();
+  const c = DATA[r.ci];
+  const k = qKey(c, c.questions[r.qi]);
+  const el = document.getElementById("q-" + CSS.escape(k));
+  if(el){ el.scrollIntoView({block:"center"}); el.style.transition = "box-shadow .3s"; el.style.boxShadow = "0 0 0 3px #ffd54f"; setTimeout(()=>{ el.style.boxShadow = ""; }, 1600); }
+}
 function renderChips(){
   const bar = document.getElementById("chipsbar");
   bar.style.display = mode.name === "chap" ? "flex" : "none";
@@ -575,7 +603,7 @@ function renderToc(){
 }
 function openToc(){ renderToc(); document.getElementById("toc-modal").classList.add("show"); }
 function closeToc(){ document.getElementById("toc-modal").classList.remove("show"); }
-function renderAll(){ renderHeader(); renderChips(); renderMain();
+function renderAll(){ renderHeader(); renderChips(); renderMain(); setTimeout(()=>{ updateFab(); updateTop(); }, 30);
   const inChap = mode.name === "chap";
   document.getElementById("btn-prev").disabled = inChap ? curChap===0 : false;
   document.getElementById("btn-next").disabled = inChap ? curChap===DATA.length-1 : false;
@@ -584,6 +612,29 @@ function renderAll(){ renderHeader(); renderChips(); renderMain();
   if(!inChap){ document.getElementById("btn-next").style.display = "none"; }
   else { document.getElementById("btn-next").style.display = ""; }
 }
+document.getElementById("fab-go").onclick = jumpToResume;
+function updateFab(){
+  const fab = document.getElementById("fab-go");
+  if(mode.name !== "chap"){ fab.classList.remove("hide"); return; }
+  const r = findResume();
+  if(!r){ fab.classList.remove("hide"); return; }
+  const c = DATA[r.ci];
+  const k = qKey(c, c.questions[r.qi]);
+  const el = document.getElementById("q-" + CSS.escape(k));
+  if(!el){ fab.classList.remove("hide"); return; }
+  if(typeof el.getBoundingClientRect !== "function") return;
+  const rect = el.getBoundingClientRect();
+  const inView = rect.top >= 60 && rect.bottom <= (window.innerHeight || 700) - 70;
+  if(inView){ fab.classList.add("hide"); } else { fab.classList.remove("hide"); }
+}
+window.addEventListener("scroll", updateFab, { passive: true });
+function updateTop(){
+  const bt = document.getElementById("fab-top");
+  if((window.scrollY || document.documentElement.scrollTop || 0) > 300){ bt.classList.remove("hide"); }
+  else { bt.classList.add("hide"); }
+}
+window.addEventListener("scroll", updateTop, { passive: true });
+document.getElementById("fab-top").onclick = ()=>{ window.scrollTo({ top: 0, behavior: "smooth" }); };
 document.getElementById("tn-toc").onclick = openToc;
 document.getElementById("tn-wrong").onclick = openWrong;
 document.getElementById("tn-paper").onclick = openPaper;
@@ -598,3 +649,4 @@ document.getElementById("toc-close").onclick = closeToc;
 document.getElementById("btn-prev").onclick = ()=>{ if(mode.name !== "chap"){ if(mode.name==="paper") leavePaper(); mode = {name:"chap"}; paper = null; renderAll(); window.scrollTo(0,0); return; } if(curChap>0){ curChap--; progress._chap=curChap; store.save(progress); renderAll(); window.scrollTo(0,0);} };
 document.getElementById("btn-next").onclick = ()=>{ if(curChap<DATA.length-1){ curChap++; progress._chap=curChap; store.save(progress); renderAll(); window.scrollTo(0,0);} };
 renderAll();
+updateTop();
