@@ -127,6 +127,8 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 #subj-modal .modal-hd{width:min(680px,92vw);border-radius:14px 14px 0 0}
 #subj-modal .modal-list{width:min(680px,92vw);max-height:76vh;overflow-y:auto;background:var(--card);border-radius:0 0 14px 14px;padding:14px;box-shadow:0 16px 56px rgba(0,0,0,.38)}
 .modal.show{display:flex}
+/* 弹窗打开时背景内容虚化 */
+body.modal-open #app{filter:blur(7px);transition:filter .18s ease}
 .modal-hd{background:linear-gradient(135deg,var(--red),var(--red-d));color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
 .modal-hd h2{font-size:16px}
 .modal-hd button{background:rgba(255,255,255,.2);border:none;color:#fff;font-size:16px;width:34px;height:34px;border-radius:50%;cursor:pointer}
@@ -1346,6 +1348,7 @@ function openSubj(forced){
   renderSubjList();
   const modal = document.getElementById("subj-modal");
   modal.classList.add("show");
+  document.body.classList.add("modal-open");
   if(forced && !subjChosen){
     modal.dataset.forced = "1";
     document.getElementById("subj-title").textContent = "Welcome! 请选择科目";
@@ -1360,6 +1363,7 @@ function closeSubj(){
   const modal = document.getElementById("subj-modal");
   if(modal.dataset.forced === "1" && !subjChosen) return; // cannot close until chosen
   modal.classList.remove("show");
+  document.body.classList.remove("modal-open");
 }
 function renderToc(){
   const list = document.getElementById("toc-list");
