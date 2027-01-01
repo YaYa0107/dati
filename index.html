@@ -122,11 +122,8 @@ main{flex:1;padding:14px 12px 90px}
 nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 .tbtn.toc{flex:0 0 76px}
 .modal{position:fixed;left:0;right:0;top:0;bottom:0;z-index:51;display:none;flex-direction:column;background:var(--bg)}
-/* 科目选择弹窗：卡片以外的背景内容虚化（卡片本身保持清晰） */
+/* 科目选择弹窗：移动端全屏铺满，PC端（媒体查询内）居中卡片 */
 #subj-modal{box-shadow:none}
-#subj-modal .modal-hd{border-radius:14px 14px 0 0}
-#subj-modal .modal-hd{width:min(680px,92vw);border-radius:14px 14px 0 0;box-shadow:none}
-#subj-modal .modal-list{width:min(680px,92vw);max-height:76vh;overflow-y:auto;background:var(--card);border-radius:0 0 14px 14px;padding:14px;box-shadow:0 4px 16px rgba(0,0,0,.15)}
 .modal.show{display:flex}
 /* 弹窗打开时背景内容虚化 */
 body.modal-open #app{filter:blur(7px);transition:filter .18s ease;pointer-events:none}
@@ -210,6 +207,9 @@ body.modal-open{overflow:hidden}
   .fillinput{max-width:420px}
   .modal{left:50%;top:50%;bottom:auto;right:auto;transform:translate(-50%,-50%);width:min(680px,92vw);max-height:84vh;border-radius:16px;overflow:hidden;box-shadow:0 12px 48px rgba(0,0,0,.30)}
   .modal-list{padding:16px 18px}
+  /* 科目弹窗PC端：标题栏+列表组成居中卡片 */
+  #subj-modal .modal-hd{width:min(680px,92vw);border-radius:14px 14px 0 0;box-shadow:none}
+  #subj-modal .modal-list{width:min(680px,92vw);max-height:76vh;overflow-y:auto;background:var(--card);border-radius:0 0 14px 14px;padding:14px;box-shadow:0 4px 16px rgba(0,0,0,.15)}
   .chap-item:hover,.subj-item:hover{border-color:#d9a49f;transform:translateY(-1px);transition:all .12s}
   .tbtn{transition:all .12s}
   .tbtn:hover:not(:disabled){filter:brightness(.96)}
