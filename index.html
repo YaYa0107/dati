@@ -19,10 +19,13 @@ header h1 .badge{font-size:11px;background:rgba(255,255,255,.22);padding:2px 8px
 .pbar{height:5px;background:rgba(255,255,255,.25);border-radius:3px;margin-top:8px;overflow:hidden}
 .pbar i{display:block;height:100%;background:#ffd54f;border-radius:3px;transition:width .3s}
 nav.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line);scrollbar-width:none}
+.chipsbar.hide-m{display:none}
 nav.chips::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;padding:6px 14px;border-radius:20px;border:1px solid var(--line);background:#fff;font-size:13px;color:var(--sub);cursor:pointer;white-space:nowrap}
 .chip.on{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
 .chip .cnt{font-size:11px;opacity:.75;margin-left:4px}
+.chip-full{display:none}
+.chip-short{display:inline}
 main{flex:1;padding:14px 12px 90px}
 .qcard{background:var(--card);border-radius:14px;padding:16px 15px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:12px}
 .qmeta{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
@@ -116,6 +119,7 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 .master-btn:active{background:#fdf0f0}
 .topnav{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--red),var(--red-d));color:#fff;padding:10px 12px calc(10px);display:flex;align-items:center;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .topnav .tn-title{font-size:16px;font-weight:800;margin-right:auto;white-space:nowrap}
+.tn-stats{display:none;font-size:12.5px;opacity:.95;white-space:nowrap;margin-right:6px}
 .tn-btn{flex:0 0 auto;padding:7px 12px;border-radius:18px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;position:relative}
 .tn-btn:active{background:rgba(255,255,255,.3)}
 .tn-btn .nbadge{display:inline-block;min-width:17px;padding:0 5px;border-radius:9px;background:#ffd54f;color:#7a1010;font-size:11px;margin-left:4px;font-weight:700}
@@ -125,11 +129,26 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 .fab.hide{opacity:0;pointer-events:none;transform:scale(.6)}
 #fab-top{bottom:calc(140px + env(safe-area-inset-bottom));font-size:24px;font-weight:700}
 @media (max-width:380px){.topnav .tn-title{font-size:14px}.tn-btn{padding:6px 9px;font-size:12px}}
+/* ===== PC full-screen layout ===== */
 @media (min-width: 900px){
-  body{background:#ece8e1}
-  #app{max-width:860px;box-shadow:0 0 24px rgba(0,0,0,.08);background:var(--bg);min-height:100vh}
-  main{padding:20px 28px 40px}
-  .qcard{padding:22px 26px;border-radius:12px;transition:box-shadow .15s}
+  body{background:var(--bg)}
+  #app{max-width:none;margin:0;min-height:100vh;display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto 1fr;grid-template-areas:"nav nav" "side main" "side toolbar"}
+  .topnav{grid-area:nav;padding:12px 28px}
+  .topnav .tn-title{font-size:18px}
+  .tn-stats{display:inline-block}
+  header{grid-area:nav;display:none}
+  .chipsbar{grid-area:side;display:block !important;position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);border-bottom:none;box-shadow:none;padding:14px 10px}
+  .chipsbar.hide-m{display:block !important}
+  .chipsbar .navarr{display:none}
+  .chips{display:flex;flex-direction:column;gap:6px;overflow:visible;padding:0}
+  .chip{width:100%;text-align:left;border-radius:8px;padding:9px 12px;font-size:13.5px;display:flex;justify-content:space-between;align-items:center}
+  .chip .cnt{margin-left:8px}
+  .chip-full{display:inline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip-short{display:none}
+  main{grid-area:main;padding:24px 40px 48px;max-width:1100px;width:100%;margin:0 auto}
+  .toolbar{grid-area:toolbar;position:sticky;bottom:0;border-top:1px solid var(--line)}
+  .toolbar .wrap{max-width:1100px;margin:0 auto}
+  .qcard{padding:24px 30px;border-radius:12px;transition:box-shadow .15s}
   .qcard:hover{box-shadow:0 3px 14px rgba(0,0,0,.10)}
   .opt{padding:13px 16px;transition:all .12s}
   .opt:hover:not(.dim):not(.right):not(.wrong){border-color:#d9a49f;background:#fdf7f6;transform:translateX(3px)}
@@ -138,19 +157,20 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
   .modal{left:50%;top:50%;bottom:auto;right:auto;transform:translate(-50%,-50%);width:min(680px,92vw);max-height:84vh;border-radius:16px;overflow:hidden;box-shadow:0 12px 48px rgba(0,0,0,.30)}
   .modal-list{padding:16px 18px}
   .chap-item:hover,.subj-item:hover{border-color:#d9a49f;transform:translateY(-1px);transition:all .12s}
-  .toolbar{position:sticky;bottom:0}
-  .toolbar .wrap{max-width:860px}
   .tbtn{transition:all .12s}
   .tbtn:hover:not(:disabled){filter:brightness(.96)}
   .tbtn.primary:hover:not(:disabled){filter:brightness(1.08)}
-  .fab{right:max(24px, calc(50% - 412px))}
-  #fab-top{right:max(24px, calc(50% - 412px))}
-  .topnav{padding:12px 24px}
-  nav.chips{padding:10px 20px}
+  .fab{right:28px;bottom:88px}
+  #fab-top{right:28px;bottom:152px}
   .chip:hover{border-color:var(--red);color:var(--red)}
   .chip.on:hover{color:#fff}
   .stem{font-size:16.5px}
   .ansbox{padding:14px 16px}
+  .mode-banner{max-width:1100px;margin:0 auto 12px}
+}
+/* PC: stats move into sidebar top (hidden header info shown in nav) */
+@media (min-width: 900px){
+  .hstats{gap:18px}
 }
 
 .tn-subj{background:#ffd54f !important;color:#7a1010 !important;border-color:#ffd54f !important;font-weight:700}
@@ -168,6 +188,7 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 <div id="app">
 <div class="topnav">
   <span class="tn-title">题库</span>
+  <span class="tn-stats" id="tn-stats"></span>
   <button class="tn-btn tn-subj" id="tn-subj">科目</button>
   <button class="tn-btn" id="tn-toc">目录</button>
   <button class="tn-btn" id="tn-wrong">错题库<span class="nbadge" id="wrong-badge" style="display:none">0</span></button>
@@ -305,6 +326,8 @@ function renderHeader(){
   const wb = document.getElementById("wrong-badge");
   const nw = wrongList().length;
   if(nw > 0){ wb.style.display = "inline-block"; wb.textContent = nw; } else { wb.style.display = "none"; }
+  const ts = document.getElementById("tn-stats");
+  if(ts) ts.textContent = subj.name + " · 进度 " + s.done + "/" + s.total + " · 正确率 " + (s.done ? Math.round(s.right/s.done*100)+"%" : "--") + " · 错题 " + nw;
 }
 function findResume(){
   // 返回 {ci, qi}：全书第一道未做的题（按章节顺序）；全部做完则返回最后有记录的题
@@ -336,14 +359,24 @@ function jumpToResume(){
 }
 function renderChips(){
   const bar = document.getElementById("chipsbar");
-  bar.style.display = mode.name === "chap" ? "flex" : "none";
+  bar.classList.toggle("hide-m", mode.name !== "chap");
   const nav = document.getElementById("chips");
   nav.innerHTML = "";
   DATA.forEach((c,i)=>{
     const b = document.createElement("button");
     b.className = "chip" + (i===curChap?" on":"");
     const done = c.questions.filter(q=>progress[qKey(c,q)]).length;
-    b.innerHTML = c.chapter.replace("第","").replace("章","") + (c.chapter==="导论"?"":"") + '<span class="cnt">'+done+"/"+c.questions.length+"</span>";
+    const shortName = c.chapter.replace("第","").replace("章","");
+    const fullSpan = document.createElement("span");
+    fullSpan.className = "chip-full";
+    fullSpan.textContent = c.chapter;
+    const shortSpan = document.createElement("span");
+    shortSpan.className = "chip-short";
+    shortSpan.textContent = shortName;
+    const cntSpan = document.createElement("span");
+    cntSpan.className = "cnt";
+    cntSpan.textContent = done + "/" + c.questions.length;
+    b.appendChild(fullSpan); b.appendChild(shortSpan); b.appendChild(cntSpan);
     b.onclick = ()=>{ curChap=i; mode={name:"chap"}; progress._chap=i; store.save(progress); renderAll(); window.scrollTo(0,0); };
     nav.appendChild(b);
   });
