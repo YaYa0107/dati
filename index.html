@@ -123,7 +123,8 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 .tbtn.toc{flex:0 0 76px}
 .modal{position:fixed;left:0;right:0;top:0;bottom:0;z-index:51;display:none;flex-direction:column;background:var(--bg)}
 /* 科目选择弹窗：卡片以外的背景内容虚化（卡片本身保持清晰） */
-#subj-modal{background:rgba(20,16,14,.40);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);align-items:center;justify-content:center;padding:20px;box-shadow:none;border-radius:0;overflow:hidden}
+#subj-modal{box-shadow:none}
+#subj-modal .modal-hd{border-radius:14px 14px 0 0}
 #subj-modal .modal-hd{width:min(680px,92vw);border-radius:14px 14px 0 0;box-shadow:none}
 #subj-modal .modal-list{width:min(680px,92vw);max-height:76vh;overflow-y:auto;background:var(--card);border-radius:0 0 14px 14px;padding:14px;box-shadow:0 4px 16px rgba(0,0,0,.15)}
 .modal.show{display:flex}
