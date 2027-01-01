@@ -272,7 +272,7 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 <div class="dl-mask" id="dl-mask" style="display:none"></div>
 <div class="dl-notice" id="dl-notice" style="display:none"><div class="dl-icon">🐍</div><h3 id="dl-title">正在加载 Python 运行环境</h3><div id="dl-body"><p>首次运行编程题时，需要在你的浏览器中下载一个 Python 解释器（WebAssembly 版，约 10 MB）。这是<strong>真正的 Python</strong>，你的代码在本地浏览器里执行，不上传到任何服务器，安全且免费。</p><p>下载完成后会存入浏览器缓存，<strong>以后再次打开无需下载</strong>，秒进判题。</p></div><div class="dl-bar" id="dl-bar"><i></i></div><div class="dl-size" id="dl-size">首次下载约需几秒至十几秒，取决于网速，请稍候…</div><div id="dl-mobile-tip" style="display:none"><p style="margin-top:12px;padding:10px 12px;background:#fff8e1;border-radius:8px;font-size:13px;color:#7a5800;text-align:left">📱 <strong>检测到你在手机上</strong>：手机浏览器运行 Python 环境可能较慢或失败。如果迟迟没有反应，建议<strong>复制到电脑浏览器打开</strong>体验编程题（选择题、错题本等功能手机不受影响）。</p><button class="code-btn reset" id="dl-copy" style="margin-top:8px;width:100%">📋 复制网址，去电脑打开</button></div></div>
 <div class="confirm-mask" id="confirm-mask"><div class="confirm-card"><div class="cf-title" id="cf-title">确认操作</div><div class="cf-msg" id="cf-msg"></div><div class="cf-btns"><button class="cf-btn cf-cancel" id="cf-cancel">取消</button><button class="cf-btn cf-ok" id="cf-ok">确定</button></div></div></div>
-<div class="modal" id="subj-modal"><div class="modal-hd"><h2>选择科目</h2><button id="subj-close">✕</button></div><div class="modal-list" id="subj-list"></div></div>
+<div class="modal" id="subj-modal"><div class="modal-hd"><h2 id="subj-title">选择科目</h2><button id="subj-close">✕</button></div><div class="modal-list" id="subj-list"></div></div>
 <div class="modal" id="toc-modal">
   <div class="modal-hd"><h2>全部章节（点击跳转）</h2><button id="toc-close">✕</button></div>
   <div class="modal-list" id="toc-list"></div>
@@ -1081,6 +1081,7 @@ function renderSubjList(){
     item.appendChild(main); item.appendChild(pctEl);
     item.onclick = ()=>{
       if(s !== subj){ subj = s; reloadSubject(); }
+      subjChosen = true;
       closeSubj(); renderAll(); window.scrollTo(0,0);
     };
     list.appendChild(item);
@@ -1208,8 +1209,26 @@ function showHint(text){
 function closeHint(){ document.getElementById("hint-mask").classList.remove("show"); }
 document.getElementById("hint-close").onclick = closeHint;
 document.getElementById("hint-mask").onclick = (e)=>{ if(e.target === document.getElementById("hint-mask")) closeHint(); };
-function openSubj(){ renderSubjList(); document.getElementById("subj-modal").classList.add("show"); }
-function closeSubj(){ document.getElementById("subj-modal").classList.remove("show"); }
+let subjChosen = false;
+function openSubj(forced){
+  renderSubjList();
+  const modal = document.getElementById("subj-modal");
+  modal.classList.add("show");
+  if(forced && !subjChosen){
+    modal.dataset.forced = "1";
+    document.getElementById("subj-title").textContent = "Welcome! 请选择科目";
+    document.getElementById("subj-close").style.display = "none";
+  } else {
+    modal.dataset.forced = "";
+    document.getElementById("subj-title").textContent = "选择科目";
+    document.getElementById("subj-close").style.display = "";
+  }
+}
+function closeSubj(){
+  const modal = document.getElementById("subj-modal");
+  if(modal.dataset.forced === "1" && !subjChosen) return; // cannot close until chosen
+  modal.classList.remove("show");
+}
 function renderToc(){
   const list = document.getElementById("toc-list");
   list.innerHTML = "";
@@ -1314,6 +1333,8 @@ window.addEventListener("keydown", (e)=>{
 });
 document.getElementById("btn-next").onclick = ()=>{ if(curChap<DATA.length-1){ curChap++; progress._chap=curChap; store.save(progress); renderAll(); window.scrollTo(0,0);} };
 document.getElementById("hd-badge").textContent = subj.badge;
+// 首次打开：先弹出科目选择卡片，选定后再渲染
+openSubj(true);
 renderAll();
 updateTop();
 </script>
