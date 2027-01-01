@@ -797,8 +797,7 @@ function renderQuestion(c,q,idx){
       }
       renderHeader();
       setTimeout(()=>{ updateFab(); updateTop(); }, 30);
-      const el = document.getElementById("q-"+CSS.escape(k));
-      if(el) el.scrollIntoView({block:"center"});
+      // 不再强制滚动到题目中间：保持用户提交前的浏览位置
     };
     card.appendChild(btn);
   } else {
