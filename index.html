@@ -62,6 +62,15 @@ main{flex:1;padding:14px 12px 90px}
 .jr-io pre.act{background:#fdecea}
 .jr-loading{text-align:center;padding:20px;color:var(--sub)}
 .code-loading{display:inline-block;width:14px;height:14px;border:2px solid #ccc;border-top-color:var(--red);border-radius:50%;animation:spin 1s linear infinite;margin-right:6px;vertical-align:-2px}
+.dl-notice{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:70;background:var(--card);border-radius:16px;padding:24px;width:min(420px,92vw);box-shadow:0 12px 48px rgba(0,0,0,.35);text-align:center;animation:cfin .2s ease}
+.dl-notice .dl-icon{font-size:40px;margin-bottom:10px}
+.dl-notice h3{font-size:17px;font-weight:800;color:var(--red-d);margin-bottom:10px}
+.dl-notice p{font-size:14px;color:var(--sub);line-height:1.7;text-align:left;margin-bottom:8px}
+.dl-notice .dl-bar{height:6px;background:#eee;border-radius:3px;overflow:hidden;margin:14px 0 6px}
+.dl-notice .dl-bar i{display:block;height:100%;width:30%;background:linear-gradient(90deg,var(--red),#ff8a65);border-radius:3px;animation:dlslide 1.2s ease-in-out infinite}
+@keyframes dlslide{0%{margin-left:-30%}100%{margin-left:100%}}
+.dl-notice .dl-size{font-size:12px;color:#999}
+.dl-mask{position:fixed;left:0;right:0;top:0;bottom:0;z-index:69;background:rgba(0,0,0,.45);backdrop-filter:blur(2px)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .qstatus{margin-left:auto;font-size:12px}
 .qstatus.ok{color:var(--ok)}.qstatus.bad{color:var(--bad)}
@@ -258,6 +267,8 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
   </div>
 </div>
 <div class="modal" id="paper-modal"><div class="modal-hd"><h2>智能组卷</h2><button id="paper-close">✕</button></div><div class="modal-list" id="paper-form"></div></div>
+<div class="dl-mask" id="dl-mask" style="display:none"></div>
+<div class="dl-notice" id="dl-notice" style="display:none"><div class="dl-icon">🐍</div><h3>正在加载 Python 运行环境</h3><p>首次运行编程题时，需要在你的浏览器中下载一个 Python 解释器（WebAssembly 版，约 10 MB）。这是<strong>真正的 Python</strong>，你的代码在本地浏览器里执行，不上传到任何服务器，安全且免费。</p><p>下载完成后会存入浏览器缓存，<strong>以后再次打开无需下载</strong>，秒进判题。</p><div class="dl-bar"><i></i></div><div class="dl-size">首次下载约需几秒至十几秒，取决于网速，请稍候…</div></div>
 <div class="confirm-mask" id="confirm-mask"><div class="confirm-card"><div class="cf-title" id="cf-title">确认操作</div><div class="cf-msg" id="cf-msg"></div><div class="cf-btns"><button class="cf-btn cf-cancel" id="cf-cancel">取消</button><button class="cf-btn cf-ok" id="cf-ok">确定</button></div></div></div>
 <div class="modal" id="subj-modal"><div class="modal-hd"><h2>选择科目</h2><button id="subj-close">✕</button></div><div class="modal-list" id="subj-list"></div></div>
 <div class="modal" id="toc-modal">
@@ -1068,19 +1079,36 @@ function renderSubjList(){
 }
 // ===== Pyodide 在线判题 =====
 let pyodidePromise = null;
+let pyodideShown = false;
+function showDlNotice(){
+  if(pyodideShown) return;
+  pyodideShown = true;
+  const n = document.getElementById("dl-notice");
+  const m = document.getElementById("dl-mask");
+  if(n) n.style.display = "block";
+  if(m) m.style.display = "block";
+}
+function hideDlNotice(){
+  const n = document.getElementById("dl-notice");
+  const m = document.getElementById("dl-mask");
+  if(n) n.style.display = "none";
+  if(m) m.style.display = "none";
+}
 function getPyodide(){
   if(pyodidePromise) return pyodidePromise;
   pyodidePromise = new Promise((resolve, reject)=>{
+    showDlNotice();
     const s = document.createElement("script");
     s.src = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js";
     s.onload = async ()=>{
       try {
         // window.loadPyodide is provided by the CDN script
         const py = await window.loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/" });
+        hideDlNotice();
         resolve(py);
-      } catch(e){ reject(e); }
+      } catch(e){ hideDlNotice(); reject(e); }
     };
-    s.onerror = ()=>reject(new Error("Pyodide 加载失败，请检查网络"));
+    s.onerror = ()=>{ hideDlNotice(); reject(new Error("Pyodide 加载失败，请检查网络")); };
     document.head.appendChild(s);
   });
   return pyodidePromise;
