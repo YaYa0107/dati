@@ -174,6 +174,19 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 }
 
 .tn-subj{background:#ffd54f !important;color:#7a1010 !important;border-color:#ffd54f !important;font-weight:700}
+.confirm-mask{position:fixed;left:0;right:0;top:0;bottom:0;z-index:60;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(2px)}
+.confirm-mask.show{display:flex}
+.confirm-card{background:var(--card);border-radius:16px;padding:22px 22px 18px;width:min(400px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.30);animation:cfin .18s ease}
+@keyframes cfin{from{opacity:0;transform:scale(.92) translateY(8px)}to{opacity:1;transform:none}}
+.cf-title{font-size:17px;font-weight:800;color:var(--red-d);margin-bottom:10px}
+.cf-msg{font-size:14.5px;color:var(--ink);line-height:1.7;white-space:pre-line;margin-bottom:18px}
+.cf-btns{display:flex;gap:10px}
+.cf-btn{flex:1;padding:11px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;border:1.5px solid var(--line);background:#fff;color:var(--sub);transition:all .12s}
+.cf-btn:active{transform:scale(.97)}
+.cf-cancel:hover{background:#f5f2ee}
+.cf-ok{background:var(--red);border-color:var(--red);color:#fff}
+.cf-ok:hover{filter:brightness(1.08)}
+.cf-ok.danger{background:var(--bad);border-color:var(--bad)}
 .subj-item{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:12px;padding:15px 16px;margin-bottom:10px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.05);border:1.5px solid transparent}
 .subj-item.on{border-color:var(--red)}
 .subj-item .si-main{flex:1;min-width:0}
@@ -218,6 +231,7 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
   </div>
 </div>
 <div class="modal" id="paper-modal"><div class="modal-hd"><h2>智能组卷</h2><button id="paper-close">✕</button></div><div class="modal-list" id="paper-form"></div></div>
+<div class="confirm-mask" id="confirm-mask"><div class="confirm-card"><div class="cf-title" id="cf-title">确认操作</div><div class="cf-msg" id="cf-msg"></div><div class="cf-btns"><button class="cf-btn cf-cancel" id="cf-cancel">取消</button><button class="cf-btn cf-ok" id="cf-ok">确定</button></div></div></div>
 <div class="modal" id="subj-modal"><div class="modal-hd"><h2>选择科目</h2><button id="subj-close">✕</button></div><div class="modal-list" id="subj-list"></div></div>
 <div class="modal" id="toc-modal">
   <div class="modal-hd"><h2>全部章节（点击跳转）</h2><button id="toc-close">✕</button></div>
@@ -533,8 +547,9 @@ function renderQuestion(c,q,idx){
     const mb = document.createElement("button");
     mb.className = "master-btn";
     mb.textContent = "移出错题本";
-    mb.onclick = ()=>{
-      if(!confirm("确定把这道题移出错题本？\n（作答记录保留，只是不再出现在错题本，可随时在章节里重做）")) return;
+    mb.onclick = async ()=>{
+      const ok = await showConfirm("移出错题本", "确定把这道题移出错题本？\n作答记录保留，只是不再出现在错题本，可随时在章节里重做。", { okText: "移出" });
+      if(!ok) return;
       progress[k] = Object.assign({}, progress[k], { mastered: true });
       store.save(progress); renderAll();
     };
@@ -630,8 +645,9 @@ function renderMain(){
     rst.className = "reset-link";
     rst.href = "javascript:;";
     rst.textContent = "重置本章记录";
-    rst.onclick = ()=>{
-      if(!confirm("确定清空本章的作答记录？")) return;
+    rst.onclick = async ()=>{
+      const ok = await showConfirm("清空本章记录", "确定清空本章的作答记录？清空后本章题目需重做。", { okText: "清空", danger: true });
+      if(!ok) return;
       c.questions.forEach(q=>{ delete progress[qKey(c,q)]; });
       store.save(progress); renderAll();
     };
@@ -641,8 +657,9 @@ function renderMain(){
     rst.className = "reset-link";
     rst.href = "javascript:;";
     rst.textContent = "清空错题本（保留章节刷题记录）";
-    rst.onclick = ()=>{
-      if(!confirm("确定清空错题本？\n（错题记录将被清除，章节里已答对的记录保留）")) return;
+    rst.onclick = async ()=>{
+      const ok3 = await showConfirm("清空错题本", "错题记录将被清除，章节里已答对的记录保留。", { okText: "清空", danger: true });
+      if(!ok3) return;
       Object.keys(progress).forEach(k=>{
         if(k.startsWith("_")) return;
         const p2 = progress[k];
@@ -672,17 +689,18 @@ function openReset(){
   document.getElementById("reset-modal").classList.add("show");
 }
 function closeReset(){ document.getElementById("reset-modal").classList.remove("show"); }
-function doResetChapter(){
+async function doResetChapter(){
   const c = DATA[curChap];
   const done = c.questions.filter(q=>progress[qKey(c,q)]).length;
-  if(done && !confirm("确定清空【" + c.chapter + "】的 " + done + " 条作答记录？")) return;
+  if(done){ const ok4 = await showConfirm("清空本章记录", "确定清空【" + c.chapter + "】的 " + done + " 条作答记录？", { okText: "清空", danger: true }); if(!ok4) return; }
   c.questions.forEach(q=>{ delete progress[qKey(c,q)]; });
   store.save(progress); closeReset(); renderAll(); window.scrollTo(0,0);
 }
-function doResetAll(){
+async function doResetAll(){
   const s = stats();
   if(!s.done){ closeReset(); return; }
-  if(!confirm("确定清空全部 " + s.total + " 章的作答记录？此操作不可恢复！")) return;
+  const ok5 = await showConfirm("清空全部记录", "确定清空全部 " + s.total + " 题的作答记录？\n此操作不可恢复！", { okText: "全部清空", danger: true });
+  if(!ok5) return;
   DATA.forEach(c=>c.questions.forEach(q=>{ delete progress[qKey(c,q)]; }));
   store.save(progress); closeReset(); renderAll(); window.scrollTo(0,0);
 }
@@ -913,6 +931,24 @@ function renderSubjList(){
       closeSubj(); renderAll(); window.scrollTo(0,0);
     };
     list.appendChild(item);
+  });
+}
+function showConfirm(title, msg, opts){
+  opts = opts || {};
+  return new Promise((resolve)=>{
+    const mask = document.getElementById("confirm-mask");
+    document.getElementById("cf-title").textContent = title || "确认操作";
+    document.getElementById("cf-msg").textContent = msg || "";
+    const okBtn = document.getElementById("cf-ok");
+    okBtn.textContent = opts.okText || "确定";
+    okBtn.classList.toggle("danger", !!opts.danger);
+    document.getElementById("cf-cancel").textContent = opts.cancelText || "取消";
+    const done = (val)=>{ mask.classList.remove("show"); okBtn.onclick = null; cancelBtn.onclick = null; mask.onclick = null; resolve(val); };
+    const cancelBtn = document.getElementById("cf-cancel");
+    okBtn.onclick = ()=>done(true);
+    cancelBtn.onclick = ()=>done(false);
+    mask.onclick = (e)=>{ if(e.target === mask) done(false); };
+    mask.classList.add("show");
   });
 }
 function openSubj(){ renderSubjList(); document.getElementById("subj-modal").classList.add("show"); }
