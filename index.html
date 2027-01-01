@@ -787,7 +787,14 @@ function renderQuestion(c,q,idx){
       progress[k] = { sel:[...sel], correct, ts: Date.now(), wrongCount: wc, mastered };
       if(mode.name === "wrong") wrongSessionDone.add(k);
       store.save(progress);
-      // 局部刷新：只更新顶栏统计，不重建题目列表（避免其他已答题的解析面板被重置）
+      // 局部刷新：只重渲染当前这一题的卡片（显示对错+解析），不重建整个列表（其他已答题不受影响）
+      const oldCard = document.getElementById("q-"+CSS.escape(k));
+      if(oldCard && oldCard.parentNode){
+        const newCard = renderQuestion(c, q, idx);
+        oldCard.parentNode.replaceChild(newCard, oldCard);
+      } else {
+        renderMain(); // 兜底：找不到卡片时整页重渲染
+      }
       renderHeader();
       setTimeout(()=>{ updateFab(); updateTop(); }, 30);
       const el = document.getElementById("q-"+CSS.escape(k));
