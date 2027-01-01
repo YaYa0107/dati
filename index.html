@@ -132,12 +132,12 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 /* ===== PC full-screen layout ===== */
 @media (min-width: 900px){
   body{background:var(--bg)}
-  #app{max-width:none;margin:0;min-height:100vh;display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto 1fr;grid-template-areas:"nav nav" "side main" "side toolbar"}
-  .topnav{grid-area:nav;padding:12px 28px}
+  #app{max-width:none;margin:0;min-height:100vh;display:block;padding-left:230px}
+  .topnav{position:fixed;top:0;left:230px;right:0;z-index:20;padding:12px 28px}
   .topnav .tn-title{font-size:18px}
   .tn-stats{display:inline-block}
-  header{grid-area:nav;display:none}
-  .chipsbar{grid-area:side;display:block !important;position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);border-bottom:none;box-shadow:none;padding:14px 10px}
+  header{display:none}
+  .chipsbar{display:block !important;position:fixed;top:0;left:0;bottom:0;width:230px;z-index:21;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);box-shadow:2px 0 8px rgba(0,0,0,.04);padding:14px 10px}
   .chipsbar.hide-m{display:block !important}
   .chipsbar .navarr{display:none}
   .chips{display:flex;flex-direction:column;gap:6px;overflow:visible;padding:0}
@@ -145,8 +145,8 @@ nav.chips{position:sticky;top:0;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.06)}
   .chip .cnt{margin-left:8px}
   .chip-full{display:inline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .chip-short{display:none}
-  main{grid-area:main;padding:24px 40px 48px;max-width:1100px;width:100%;margin:0 auto}
-  .toolbar{grid-area:toolbar;position:sticky;bottom:0;border-top:1px solid var(--line)}
+  main{padding:76px 40px 48px;max-width:1100px;width:100%;margin:0 auto}
+  .toolbar{position:fixed;bottom:0;left:230px;right:0;z-index:10;border-top:1px solid var(--line);background:var(--card)}
   .toolbar .wrap{max-width:1100px;margin:0 auto}
   .qcard{padding:24px 30px;border-radius:12px;transition:box-shadow .15s}
   .qcard:hover{box-shadow:0 3px 14px rgba(0,0,0,.10)}
